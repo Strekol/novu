@@ -80,7 +80,7 @@ describe('UpdateIntegration - step integration overrides', () => {
 
     expect(controlValuesRepository.update.calledOnce).to.equal(true);
     expect(controlValuesRepository.update.firstCall.args.slice(0, 2)).to.deep.equal([
-      { ...integrationOverridesScope, integrationIdentifier: OLD_IDENTIFIER },
+      { ...integrationOverridesScope, integrationIdentifier: { $exists: true, $eq: OLD_IDENTIFIER } },
       { $set: { integrationIdentifier: NEW_IDENTIFIER } },
     ]);
     expect(controlValuesRepository.update.calledAfter(integrationRepository.update)).to.equal(true);
@@ -91,12 +91,12 @@ describe('UpdateIntegration - step integration overrides', () => {
 
     expect(controlValuesRepository.find.firstCall.args[0]).to.deep.equal({
       ...integrationOverridesScope,
-      integrationIdentifier: OLD_IDENTIFIER,
+      integrationIdentifier: { $exists: true, $eq: OLD_IDENTIFIER },
     });
     expect(controlValuesRepository.delete.calledOnce).to.equal(true);
     expect(controlValuesRepository.delete.firstCall.args[0]).to.deep.equal({
       ...integrationOverridesScope,
-      integrationIdentifier: NEW_IDENTIFIER,
+      integrationIdentifier: { $exists: true, $eq: NEW_IDENTIFIER },
       _stepId: { $in: ['step-a', 'step-b'] },
     });
     expect(controlValuesRepository.delete.calledBefore(controlValuesRepository.update)).to.equal(true);

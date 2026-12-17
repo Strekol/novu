@@ -355,7 +355,8 @@ export class ExecuteBridgeJob {
       case 'digest': {
         const digestJobs = await this.jobRepository.find(
           {
-            _mergedDigestId: job._id,
+            // $exists lets AWS DocumentDB use the sparse _mergedDigestId index; without it DocumentDB scans the collection.
+            _mergedDigestId: { $exists: true, $eq: job._id },
             type: 'digest',
             status: JobStatusEnum.MERGED,
             _environmentId: job._environmentId,

@@ -307,7 +307,8 @@ export class AuditEventRepository extends BaseRepositoryV2<AuditEventDBModel, Au
   private async resourceIdsFor(organizationId: string, value: string): Promise<string[]> {
     const workflowIds: string[] = await this.MongooseModel.distinct('resource.id', {
       _organizationId: organizationId,
-      'resource.identifier': value,
+      // $exists lets AWS DocumentDB use the partial resource.identifier index.
+      'resource.identifier': { $exists: true, $eq: value },
       'resource.type': 'workflow',
     });
 

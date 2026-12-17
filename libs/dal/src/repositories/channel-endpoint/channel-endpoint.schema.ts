@@ -69,18 +69,21 @@ channelEndpointSchema.index({ _environmentId: 1, subscriberId: 1, channel: 1 });
  * shape and may legitimately repeat the same identity value. The `endpoint.userId`
  * existence clause keeps documents that lack the field out of the partial index
  * entirely, so they can't share a `null` key and trip a false-positive duplicate.
+ * One index per type, as AWS DocumentDB rejects $in in partialFilterExpression.
  */
-channelEndpointSchema.index(
-  { _environmentId: 1, integrationIdentifier: 1, type: 1, 'endpoint.userId': 1 },
-  {
-    name: 'unique_platform_user_per_integration',
-    unique: true,
-    partialFilterExpression: {
-      type: { $in: PLATFORM_USER_ENDPOINT_TYPES },
-      'endpoint.userId': { $exists: true },
-    },
-  }
-);
+for (const type of PLATFORM_USER_ENDPOINT_TYPES) {
+  channelEndpointSchema.index(
+    { _environmentId: 1, integrationIdentifier: 1, type: 1, 'endpoint.userId': 1 },
+    {
+      name: `unique_platform_user_per_integration_${type}`,
+      unique: true,
+      partialFilterExpression: {
+        type,
+        'endpoint.userId': { $exists: true },
+      },
+    }
+  );
+}
 
 /*
  * Enforces one PagerDuty endpoint per (env, subscriber, integration). PagerDuty

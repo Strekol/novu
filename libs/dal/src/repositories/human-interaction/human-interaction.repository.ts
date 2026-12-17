@@ -29,14 +29,15 @@ export class HumanInteractionRepository extends BaseRepositoryV2<
   }
 
   async findByRequestId(environmentId: string, requestId: string): Promise<HumanInteractionEntity | null> {
-    return this.findOne({ _environmentId: environmentId, requestId }, '*');
+    // $exists lets AWS DocumentDB use the sparse requestId index.
+    return this.findOne({ _environmentId: environmentId, requestId: { $exists: true, $eq: requestId } }, '*');
   }
 
   async findPendingByRequestId(environmentId: string, requestId: string): Promise<HumanInteractionEntity | null> {
     return this.findOne(
       {
         _environmentId: environmentId,
-        requestId,
+        requestId: { $exists: true, $eq: requestId },
         status: HumanInteractionStatusEnum.PENDING,
       },
       '*'
@@ -177,6 +178,8 @@ export class HumanInteractionRepository extends BaseRepositoryV2<
         ...(options.agentId ? { _agentId: options.agentId } : {}),
         status: HumanInteractionStatusEnum.PENDING,
         expiresAt: { $gte: nowIso },
+        // $exists lets AWS DocumentDB use the sparse held.subscriberId index; $elemMatch alone scans.
+        'held.subscriberId': { $exists: true },
         held: { $elemMatch: { subscriberId, integrationIdentifier } },
         ...(options.excludeIds?.length ? { _id: { $nin: options.excludeIds } } : {}),
       },
@@ -292,10 +295,12 @@ export class HumanInteractionRepository extends BaseRepositoryV2<
       {
         _environmentId: environmentId,
         status: HumanInteractionStatusEnum.PENDING,
-        'held.templateMessageId': templateMessageId,
+        // $exists lets AWS DocumentDB use the sparse held.templateMessageId index.
+        'held.templateMessageId': { $exists: true, $eq: templateMessageId },
       },
-      { $set: { 'held.$.failure': failure } },
-      { new: true }
+      // arrayFilters, not `held.$`: with the $exists clause MongoDB points `held.$` at the first element that has the field.
+      { $set: { 'held.$[hold].failure': failure } },
+      { new: true, arrayFilters: [{ 'hold.templateMessageId': templateMessageId }] }
     );
   }
 

@@ -13,7 +13,7 @@ import { AuthDto } from '../../dtos/shared.dto';
 import { validateAndNormalizeConnectionAuth } from '../channel-connection.utils';
 import { UpdateChannelConnectionCommand } from './update-channel-connection.command';
 
-/** Endpoint types an integration links each platform user to only once (the `unique_platform_user_per_integration` index). */
+/** Endpoint types an integration links each platform user to only once (the `unique_platform_user_per_integration_<type>` indexes). */
 const PLATFORM_USER_ENDPOINT_TYPES: ChannelEndpointType[] = [ENDPOINT_TYPES.SLACK_USER, ENDPOINT_TYPES.MS_TEAMS_USER];
 
 @Injectable()

@@ -33,7 +33,8 @@ export class ChannelEndpointRepository extends BaseRepository<
       _organizationId: params._organizationId,
       integrationIdentifier: params.integrationIdentifier,
       type: params.type,
-      [`endpoint.${params.endpointField}`]: params.endpointValue,
+      // $exists lets AWS DocumentDB use the partial unique_platform_user_per_integration_<type> index.
+      [`endpoint.${params.endpointField}`]: { $exists: true, $eq: params.endpointValue },
       ...(params.connectionIdentifier ? { connectionIdentifier: params.connectionIdentifier } : {}),
     });
   }

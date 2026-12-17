@@ -84,7 +84,8 @@ export class CancelDelayed {
   private async assignNextDigestJob(job: JobEntity) {
     const mainFollowerDigestJob = await this.jobRepository.findOne(
       {
-        _mergedDigestId: job._id,
+        // $exists lets AWS DocumentDB use the sparse _mergedDigestId index; without it DocumentDB scans the collection.
+        _mergedDigestId: { $exists: true, $eq: job._id },
         status: JobStatusEnum.MERGED,
         type: StepTypeEnum.DIGEST,
         _environmentId: job._environmentId,
@@ -131,7 +132,8 @@ export class CancelDelayed {
       {
         _environmentId: job._environmentId,
         status: JobStatusEnum.MERGED,
-        _mergedDigestId: job._id,
+        // $exists lets AWS DocumentDB use the sparse _mergedDigestId index; without it DocumentDB scans the collection.
+        _mergedDigestId: { $exists: true, $eq: job._id },
       },
       {
         $set: {

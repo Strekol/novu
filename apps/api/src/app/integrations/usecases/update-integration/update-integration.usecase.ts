@@ -80,8 +80,9 @@ export class UpdateIntegration {
         level: ControlValuesLevelEnum.STEP_INTEGRATION_CONTROLS,
         providerId: integration.providerId,
       };
+      // $exists lets AWS DocumentDB use the partial integrationIdentifier index.
       const overrides = await this.controlValuesRepository.find(
-        { ...scope, integrationIdentifier: integration.identifier },
+        { ...scope, integrationIdentifier: { $exists: true, $eq: integration.identifier } },
         { _stepId: 1 },
         { session }
       );
@@ -93,13 +94,13 @@ export class UpdateIntegration {
       await this.controlValuesRepository.delete(
         {
           ...scope,
-          integrationIdentifier: newIdentifier,
+          integrationIdentifier: { $exists: true, $eq: newIdentifier },
           _stepId: { $in: overrides.map((override) => override._stepId) },
         },
         { session }
       );
       await this.controlValuesRepository.update(
-        { ...scope, integrationIdentifier: integration.identifier },
+        { ...scope, integrationIdentifier: { $exists: true, $eq: integration.identifier } },
         { $set: { integrationIdentifier: newIdentifier } },
         { session }
       );

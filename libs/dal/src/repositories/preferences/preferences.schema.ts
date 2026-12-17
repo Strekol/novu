@@ -182,20 +182,23 @@ preferencesSchema.index(
 // Workflow Preferences (both Resource and User)
 // Ensures one workflow-level preference per template per type (USER_WORKFLOW, WORKFLOW_RESOURCE)
 // Partial filter ensures this only applies to USER_WORKFLOW and WORKFLOW_RESOURCE types,
-// preventing conflicts with subscriber-specific preferences
-preferencesSchema.index(
-  {
-    _environmentId: 1,
-    _templateId: 1,
-    type: 1,
-  },
-  {
-    unique: true,
-    partialFilterExpression: {
-      type: { $in: [PreferencesTypeEnum.USER_WORKFLOW, PreferencesTypeEnum.WORKFLOW_RESOURCE] },
+// preventing conflicts with subscriber-specific preferences.
+// One index per type: AWS DocumentDB rejects $in in partialFilterExpression. `type` is in the key,
+// so two single-type indexes enforce the same uniqueness as one $in index.
+for (const type of [PreferencesTypeEnum.USER_WORKFLOW, PreferencesTypeEnum.WORKFLOW_RESOURCE]) {
+  preferencesSchema.index(
+    {
+      _environmentId: 1,
+      _templateId: 1,
+      type: 1,
     },
-  }
-);
+    {
+      name: `unique_workflow_preference_${type}`,
+      unique: true,
+      partialFilterExpression: { type },
+    }
+  );
+}
 
 // Ensures one workflow preference per subscriber per template per topic subscription per context (SUBSCRIPTION_SUBSCRIBER_WORKFLOW type)
 // Includes contextKeysHash to allow multiple preferences for different contexts

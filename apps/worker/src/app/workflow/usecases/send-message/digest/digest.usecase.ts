@@ -105,7 +105,8 @@ export class Digest extends SendMessageType {
   private async getEvents(command: SendMessageCommand, currentJob: JobEntity) {
     const jobs = await this.jobRepository.find(
       {
-        _mergedDigestId: currentJob._id,
+        // $exists lets AWS DocumentDB use the sparse _mergedDigestId index; without it DocumentDB scans the collection.
+        _mergedDigestId: { $exists: true, $eq: currentJob._id },
         status: JobStatusEnum.MERGED,
         type: StepTypeEnum.DIGEST,
         _environmentId: currentJob._environmentId,

@@ -392,7 +392,7 @@ describe('ExecuteBridgeJob - redundant workflow lookup', () => {
     jobRepository.findOne.withArgs({ _id: 'digest_job_1', _environmentId: 'env_1' }).resolves(digestJob);
     jobRepository.find
       .withArgs({
-        _mergedDigestId: 'digest_job_1',
+        _mergedDigestId: { $exists: true, $eq: 'digest_job_1' },
         type: 'digest',
         status: 'merged',
         _environmentId: 'env_1',
@@ -408,6 +408,15 @@ describe('ExecuteBridgeJob - redundant workflow lookup', () => {
 
     const stepsMap = await usecase.buildStepsMap(httpJob, 'env_1');
 
+    // Regression: without $exists, AWS DocumentDB ignores the sparse _mergedDigestId index.
+    expect(
+      jobRepository.find.calledWith({
+        _mergedDigestId: { $exists: true, $eq: 'digest_job_1' },
+        type: 'digest',
+        status: 'merged',
+        _environmentId: 'env_1',
+      })
+    ).to.equal(true);
     expect(notificationPayloadService.hydrateEntitiesPayload.calledOnce).to.equal(true);
     expect(stepsMap['digest-step']).to.include({
       eventCount: 1,

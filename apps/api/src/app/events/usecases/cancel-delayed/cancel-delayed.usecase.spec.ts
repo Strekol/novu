@@ -75,6 +75,14 @@ describe('CancelDelayed step_runs_v2 writes', () => {
     expect(stepRunV2Writer.writeMany.calledOnceWithExactly([followerChildJob])).to.be.true;
   });
 
+  it('filters merged digest jobs with $exists so AWS DocumentDB can use the sparse _mergedDigestId index', async () => {
+    await execute();
+
+    const mergedDigestIdFilter = { $exists: true, $eq: 'main_digest' };
+    expect(jobRepository.findOne.calledWithMatch({ _mergedDigestId: mergedDigestIdFilter })).to.be.true;
+    expect(jobRepository.update.calledWithMatch({ _mergedDigestId: mergedDigestIdFilter })).to.be.true;
+  });
+
   it('passes a null follower through when the MERGED -> DELAYED update matched nothing', async () => {
     jobRepository.findOneAndUpdate.resolves(null);
 
